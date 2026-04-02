@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+<h1>HarryPotter Database</h1>
+
+<h2>Student Schedule Search</h2>
+<input id="studentSearch" placeholder="Enter First Name">
+<button onclick="getSchedule()">View Schedule</button>
+<div id="scheduleOutput"></div>
+
+<h2>Class Search</h2>
+<input id="classSearch" placeholder="Enter Class Name">
+<button onclick="getClassStudents()">View Class</button>
+<div id="classOutput"></div>
+
+<h2>All Class Rosters</h2>
+<div id="rosterOutput"></div>
+
+<script>
+
+const _supabase = window.supabase.createClient(
+  "https://pddazbtjdngrrqguoscn.supabase.co",
+  "sb_publishable_KGf3sAZG2CnGVFDWRqnd8Q_HVwHffHZ"
+);
+
+async function getSchedule() {
+  const name = studentSearch.value;
+
+  const { data } = await _supabase
+    .from('main')
+    .select("students!inner (First, Last), course (CourseCode, CourseTitle)")
+    .eq('students.First', name);
+
+  let html = "<h3>" + data[0].students.First + " " + data[0].students.Last + "</h3><ul>";
+
+  data.forEach(row => {
+    html += "<li>" + row.course.CourseCode + ": " + row.course.CourseTitle + "</li>";
+  });
+
+  scheduleOutput.innerHTML = html;
+}
+
+async function getClassStudents() {
+  const className = classSearch.value;
+
+  const { data } = await _supabase
+    .from('main')
+    .select("course (CourseTitle), students (First, Last, House, Year)")
+    .eq('course.CourseTitle', className);
+
+  let html = "<h3>" + className + "</h3><ul>";
+
+  const seen = new Set();
+
+  data.forEach(row => {
+    const studentName = row.students.First + " " + row.students.Last;
+
+    if (!seen.has(studentName)) {
+      seen.add(studentName);
+
+      html += "<li>" + studentName + "</li>";
+    }
+  });
+
+  classOutput.innerHTML = html;
+}
+
+
+async function loadAllRosters() {
+  const output = document.getElementById('rosterOutput');
+
+  const { data } = await _supabase
+    .from('main')
+    .select("course (CourseTitle), students (First, Last, House, Year)");
+
+  let html = "<ul>";
+
+  data.forEach(row => {
+    html += "<li>" + row.course.CourseTitle + " - " + row.students.First + " " + row.students.Last + " - " +
+      row.students.House + " Year " + row.students.Year + "</li>";
+  });
+
+  output.innerHTML = html;
+}
+window.onload = loadAllRosters;
+
+</script>
+</body>
+</html>
